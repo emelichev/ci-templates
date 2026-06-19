@@ -1,0 +1,13 @@
+# Шаблон для аудита зависимостей
+.audit:
+  stage: audit
+  image: node:16-alpine
+  script:
+    - echo "Installing dependencies..."
+    - yarn install --frozen-lockfile
+    - echo "Running security audit..."
+    - yarn audit --level high || true
+  allow_failure: true
+  tags:
+    - docker
+    - mac

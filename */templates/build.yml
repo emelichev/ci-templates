@@ -1,0 +1,26 @@
+# Шаблон для сборки и публикации образа
+.build:
+  stage: build
+  image: docker:24.0.5
+  services:
+    - docker:24.0.5-dind
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  before_script:
+    - echo "Logging in to GitLab Container Registry..."
+    - echo "${CI_JOB_TOKEN}" | docker login -u gitlab-ci-token --password-stdin ${CI_REGISTRY_IMAGE}
+  script:
+    - echo "Building Docker image..."
+    - docker build -t ${CI_REGISTRY_IMAGE}/${CI_PROJECT_PATH}:${CI_COMMIT_REF_SLUG}.${CI_PIPELINE_ID} .
+    - echo "Pushing image to registry..."
+    - docker push ${CI_REGISTRY_IMAGE}/${CI_PROJECT_PATH}:${CI_COMMIT_REF_SLUG}.${CI_PIPELINE_ID}
+    - echo "Image pushed successfully!"
+  tags:
+    - docker
+    - mac
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "master"'
